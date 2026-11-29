@@ -790,6 +790,7 @@ function validateReportActionDraftProperty(key: keyof ReportAction, value: strin
     switch (key) {
         case 'reportID':
         case 'reportActionID':
+        case 'movedOutTransactionID':
         case 'parentReportID':
         case 'childReportID':
         case 'childReportName':
@@ -877,6 +878,7 @@ function validateReportActionDraftProperty(key: keyof ReportAction, value: strin
                 childReportNotificationPreference: CONST.RED_BRICK_ROAD_PENDING_ACTION,
                 isNewestReportAction: CONST.RED_BRICK_ROAD_PENDING_ACTION,
                 isOptimisticAction: CONST.RED_BRICK_ROAD_PENDING_ACTION,
+                movedOutTransactionID: CONST.RED_BRICK_ROAD_PENDING_ACTION,
                 isOriginalReportDeleted: CONST.RED_BRICK_ROAD_PENDING_ACTION,
                 adminAccountID: CONST.RED_BRICK_ROAD_PENDING_ACTION,
                 whisperedToAccountIDs: CONST.RED_BRICK_ROAD_PENDING_ACTION,
@@ -1449,6 +1451,7 @@ function validateTransactionDraftProperty(key: keyof Transaction, value: string)
                 childReportNotificationPreference: CONST.REPORT.NOTIFICATION_PREFERENCE,
                 isNewestReportAction: 'boolean',
                 isOptimisticAction: 'boolean',
+                movedOutTransactionID: 'string',
                 isOriginalReportDeleted: 'boolean',
                 adminAccountID: 'number',
                 whisperedToAccountIDs: 'array',

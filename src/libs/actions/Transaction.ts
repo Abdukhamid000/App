@@ -1632,9 +1632,10 @@ function getChangeTransactionsReportOnyxData({
         }
 
         if (oldIOUAction && !skippedReportIDsSet.has(isUnreportedExpense ? (selfDMReportID ?? CONST.REPORT.UNREPORTED_REPORT_ID) : oldReportID)) {
+            const oldReportActionsKey = `${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${isUnreportedExpense ? selfDMReportID : oldReportID}` as const;
             optimisticData.push({
                 onyxMethod: Onyx.METHOD.MERGE,
-                key: `${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${isUnreportedExpense ? selfDMReportID : oldReportID}`,
+                key: oldReportActionsKey,
                 value: {
                     [oldIOUAction.reportActionID]: {
                         previousMessage: oldIOUAction.message,
@@ -1655,18 +1656,27 @@ function getChangeTransactionsReportOnyxData({
                         // state too, since `shouldReportActionBeVisible` keeps a pending action on screen.
                         // `failureData` below restores the whole action.
                         pendingAction: null,
+                        // Server data built before the move can set the expense's reportID back to this report while the
+                        // move is queued, for example a rule applied to existing expenses. This tells the report the expense
+                        // is leaving, so it isn't counted here again until the move settles.
+                        movedOutTransactionID: transaction.transactionID,
                     },
                     ...(trackExpenseActionableWhisper ? {[trackExpenseActionableWhisper.reportActionID]: null} : {}),
                 },
             });
-        }
-
-        if (oldIOUAction && !skippedReportIDsSet.has(isUnreportedExpense ? (selfDMReportID ?? CONST.REPORT.UNREPORTED_REPORT_ID) : oldReportID)) {
+            successData.push({
+                onyxMethod: Onyx.METHOD.MERGE,
+                key: oldReportActionsKey,
+                value: {
+                    [oldIOUAction.reportActionID]: {movedOutTransactionID: null},
+                },
+            });
             failureData.push({
                 onyxMethod: Onyx.METHOD.MERGE,
-                key: `${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${isUnreportedExpense ? selfDMReportID : oldReportID}`,
+                key: oldReportActionsKey,
                 value: {
-                    [oldIOUAction.reportActionID]: oldIOUAction,
+                    // A merge keeps keys the original action didn't have, so the marker is cleared explicitly.
+                    [oldIOUAction.reportActionID]: {...oldIOUAction, movedOutTransactionID: null},
                     ...(trackExpenseActionableWhisper ? {[trackExpenseActionableWhisper.reportActionID]: trackExpenseActionableWhisper} : {}),
                 },
             });

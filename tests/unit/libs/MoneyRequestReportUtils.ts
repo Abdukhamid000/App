@@ -93,6 +93,39 @@ describe('getAllNonDeletedTransactions', () => {
         expect(deletedFirst).toHaveLength(0);
         expect(liveFirst.map((t) => t.transactionID)).toEqual([transactionR14932.transactionID]);
     });
+
+    test('should not count an expense the report is moving out, even when orphans are included', () => {
+        // Given an expense whose move to another report is still queued: its action here was retired, and server data
+        // built before the move has pointed the expense back at this report
+        const retiredAction = {
+            ...actionR14932,
+            originalMessage: {...originalMessageR14932, IOUTransactionID: undefined},
+            movedOutTransactionID: transactionR14932.transactionID,
+        };
+        const transactions = {[transactionR14932.transactionID]: transactionR14932};
+
+        // When the report view reads its expenses, keeping orphans as it does in production
+        const result = getAllNonDeletedTransactions(transactions, [retiredAction], false, true);
+
+        // Then the expense isn't counted, so the report stays empty instead of flashing the expense and Submit back
+        expect(result).toHaveLength(0);
+    });
+
+    test('should count the expense again once the move settles and the marker is cleared', () => {
+        // Given the same retired action after the move's response or failure data cleared the marker
+        const settledAction = {
+            ...actionR14932,
+            originalMessage: {...originalMessageR14932, IOUTransactionID: undefined},
+            movedOutTransactionID: null,
+        };
+        const transactions = {[transactionR14932.transactionID]: transactionR14932};
+
+        // When the report view reads its expenses
+        const result = getAllNonDeletedTransactions(transactions, [settledAction], false, true);
+
+        // Then an expense still pointing here is an ordinary orphan again, so a failed move shows it back on the report
+        expect(result.map((t) => t.transactionID)).toEqual([transactionR14932.transactionID]);
+    });
 });
 
 describe('getAllNonDeletedTransactions - Expensify Card pending/posted deduplication', () => {

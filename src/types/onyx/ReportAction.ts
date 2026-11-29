@@ -245,6 +245,13 @@ type ReportActionBase = OnyxCommon.OnyxValueWithOfflineFeedback<{
 
     isOptimisticAction?: boolean;
 
+    /**
+     * Client-only. Set on the money request action a move retires, while that move is waiting for the server.
+     * Holds the moved expense's ID, so the report can stop counting the expense even if server data briefly
+     * points its reportID back at this report.
+     */
+    movedOutTransactionID?: string | null;
+
     /** Whether the original report related to this action was deleted */
     isOriginalReportDeleted?: boolean;
 

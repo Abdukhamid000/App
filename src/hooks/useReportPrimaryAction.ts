@@ -2,6 +2,7 @@ import {useMoneyReportTransactionThread} from '@components/MoneyReportTransactio
 import {usePaymentAnimationsContext} from '@components/PaymentAnimationsContext';
 
 import getNonEmptyStringOnyxID from '@libs/getNonEmptyStringOnyxID';
+import {getMovedOutTransactionIDs} from '@libs/MoneyRequestReportUtils';
 import {isGroupPolicy} from '@libs/PolicyUtils';
 import {getReportPrimaryAction} from '@libs/ReportPrimaryActionUtils';
 import {isExpenseReport as isExpenseReportUtils} from '@libs/ReportUtils';
@@ -55,7 +56,9 @@ function useReportPrimaryAction(reportID: string | undefined): ValueOf<typeof CO
     }
 
     // While offline, keep pending-delete transactions so a queued-for-delete expense still counts as a real transaction until the delete syncs.
-    const nonPendingDeleteTransactions = Object.values(reportTransactions).filter((t) => isOffline || !isTransactionPendingDelete(t));
+    // An expense this report is moving out doesn't count, so Submit can't come back while server data still points it here.
+    const movedOutTransactionIDs = getMovedOutTransactionIDs(reportActions);
+    const nonPendingDeleteTransactions = Object.values(reportTransactions).filter((t) => (isOffline || !isTransactionPendingDelete(t)) && !movedOutTransactionIDs.has(t.transactionID));
 
     return getReportPrimaryAction({
         currentUserLogin: currentUserLogin ?? '',

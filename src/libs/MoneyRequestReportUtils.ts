@@ -97,6 +97,20 @@ function getReportIDForTransaction(transactionItem: TransactionListItemType, IOU
 }
 
 /**
+ * Returns the IDs of expenses this report is moving out, taken from the actions the moves retired. Until a move
+ * settles, server data built before it can still point the expense's reportID at this report.
+ */
+function getMovedOutTransactionIDs(reportActions: ReportAction[]): Set<string> {
+    const movedOutTransactionIDs = new Set<string>();
+    for (const reportAction of reportActions) {
+        if (reportAction.movedOutTransactionID) {
+            movedOutTransactionIDs.add(reportAction.movedOutTransactionID);
+        }
+    }
+    return movedOutTransactionIDs;
+}
+
+/**
  * Filters all available transactions and returns the ones that belong to not removed action and not removed parent action.
  */
 function getAllNonDeletedTransactions(transactions: OnyxCollection<Transaction>, reportActions: ReportAction[], isOffline = false, includeOrphanedTransactions = false) {
@@ -108,9 +122,15 @@ function getAllNonDeletedTransactions(transactions: OnyxCollection<Transaction>,
             iouActionByTransactionID.set(transactionID, reportAction);
         }
     }
+    const movedOutTransactionIDs = getMovedOutTransactionIDs(reportActions);
 
     const nonDeletedTransactions = Object.values(transactions ?? {}).filter((transaction): transaction is Transaction => {
         if (!transaction) {
+            return false;
+        }
+
+        // Without this, an expense whose move is still queued would count as an orphan of this report again.
+        if (movedOutTransactionIDs.has(transaction.transactionID)) {
             return false;
         }
 
@@ -316,6 +336,7 @@ export {
     getReportIDForTransaction,
     getTotalAmountForIOUReportPreviewButton,
     getAllNonDeletedTransactions,
+    getMovedOutTransactionIDs,
     isSingleTransactionReport,
     shouldDisplayReportTableView,
     shouldWaitForTransactions,
